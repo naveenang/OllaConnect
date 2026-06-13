@@ -20,7 +20,7 @@ OllaConnect is a full-stack generative AI application built with **Angular**, **
 
 ## 🛠️ Tech Stack
 
-* **Frontend:** Angular 18+, RxJS, Tailwind CSS
+* **Frontend:** Angular 18+, RxJS, Angular Material
 * **Backend:** Spring Boot 3.3+, Spring AI
 * **Local AI Runtime:** Ollama
 * **Vector Database:** PostgreSQL (PGVector) / Chroma DB

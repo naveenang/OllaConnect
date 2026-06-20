@@ -1,0 +1,76 @@
+spring:
+  application:
+    name: document-service
+
+  boot:
+    admin:
+      client:
+        auto-registration: true
+        url: http://admin-service:9080
+        enabled: true
+        instance:
+          name: Document Service
+          service-url: http://document-service:9084
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  ai:
+    ollama:
+      base-url: ${SPRING_AI_OLLAMA_BASE_URL}
+
+      chat:
+        enabled: true
+        model: llama3.2:latest
+        options:
+          num-ctx: 8192
+          temperature: 0.7
+
+      embedding:
+        enabled: true
+        model: nomic-embed-text:v1.5
+        options:
+          num-ctx: 8192
+
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 768
+        initialize-schema: true
+        max-document-batch-size: 2
+    # Tika document reader (used by FileExtractorService fallback)
+    tika:
+      tesseract:
+        enabled: false
+
+server:
+  port: 9084
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,mappings
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    org.springframework.ai: DEBUG
+    com.olla: DEBUG

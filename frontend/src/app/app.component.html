@@ -1,0 +1,12 @@
+@if(connectionStatus === 'online'){
+<app-toaster></app-toaster>
+<router-outlet></router-outlet>
+}
+@else {
+<div class="mx-auto my-5 align-items-center justify-content-center h-75 w-75">
+    <mat-card class="p-3 rounded-1">
+        <h5 align="center">{{connectionStatusMessage}}</h5>
+        <img src="./assets/nointernet.gif" alt="no internet">
+    </mat-card>
+</div>
+}

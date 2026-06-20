@@ -1,0 +1,262 @@
+name: ollaconnect
+
+networks:
+  ollaconnect-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  mongo-data:
+  ollama-data:
+
+services:
+  # ---------------------------------------------------------------------------
+  # Databases
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+      POSTGRES_DB: ollaconnectdb
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - ollaconnect-net
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d ollaconnectdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongodb:
+    image: mongo:7
+    container_name: mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: rootpassword
+      MONGO_INITDB_DATABASE: ollaauthdb
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - ollaconnect-net
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------------------
+  # Ollama Setup
+  # ---------------------------------------------------------------------------
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    volumes:
+      - ollama-data:/root/.ollama
+    networks:
+      - ollaconnect-net
+    ports:
+      - "11434:11434"
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  ollama-pull:
+    image: ollama/ollama:latest
+    container_name: ollama-pull
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - ollaconnect-net
+    entrypoint: ["/bin/sh", "-c", "OLLAMA_HOST=ollama:11434 ollama pull llama3.2:latest && OLLAMA_HOST=ollama:11434 ollama pull nomic-embed-text:v1.5"]
+    restart: "no"
+
+  # ---------------------------------------------------------------------------
+  # Spring Boot Admin
+  # ---------------------------------------------------------------------------
+  admin-service:
+    build: ./backend/admin-service
+    container_name: admin-service
+    restart: unless-stopped
+    networks:
+      - ollaconnect-net
+    ports:
+      - "9080:9080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # Auth Service
+  # ---------------------------------------------------------------------------
+  auth-service:
+    build: ./backend/auth-service
+    container_name: auth-service
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      admin-service:
+        condition: service_started
+    environment:
+      MONGO_URI: mongodb://root:rootpassword@mongodb:27017/ollaauthdb?authSource=admin
+      JWT_SECRET: aHR0cHM6Ly93d3cueW91YmlsdW1hbWVyaWNhLmNvbS9sb2dpbi8
+    networks:
+      - ollaconnect-net
+    ports:
+      - "9081:9081"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # Gateway Service
+  # ---------------------------------------------------------------------------
+  gateway-service:
+    build: ./backend/gateway-service
+    container_name: gateway-service
+    restart: unless-stopped
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      admin-service:
+        condition: service_started
+    environment:
+      GATEWAY_SERVICE_PORT: "9082"
+      JWT_SECRET: aHR0cHM6Ly93d3cueW91YmlsdW1hbWVyaWNhLmNvbS9sb2dpbi8
+    networks:
+      - ollaconnect-net
+    ports:
+      - "9082:9082"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9082/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # Chatbot Service
+  # ---------------------------------------------------------------------------
+  chatbot-service:
+    build: ./backend/chatbot-service
+    container_name: chatbot-service
+    restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
+      admin-service:
+        condition: service_started
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+    networks:
+      - ollaconnect-net
+    ports:
+      - "9083:9083"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9083/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # Document Service
+  # ---------------------------------------------------------------------------
+  document-service:
+    build: ./backend/document-service
+    container_name: document-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+      admin-service:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/ollaconnectdb?reWriteBatchedInserts=true&stringtype=unspecified&prepareThreshold=0"
+      SPRING_DATASOURCE_USERNAME: admin
+      SPRING_DATASOURCE_PASSWORD: admin123
+      SPRING_AI_OLLAMA_BASE_URL: http://ollama:11434
+    networks:
+      - ollaconnect-net
+    ports:
+      - "9084:9084"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9084/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+
+  # ---------------------------------------------------------------------------
+  # Resume Service
+  # ---------------------------------------------------------------------------
+  resume-service:
+    build: ./backend/resume-service
+    container_name: resume-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+      admin-service:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/ollaconnectdb?reWriteBatchedInserts=true&stringtype=unspecified&prepareThreshold=0"
+      SPRING_DATASOURCE_USERNAME: admin
+      SPRING_DATASOURCE_PASSWORD: admin123
+      SPRING_AI_OLLAMA_BASE_URL: http://ollama:11434
+    networks:
+      - ollaconnect-net
+    ports:
+      - "9085:9085"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9085/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+
+  # ---------------------------------------------------------------------------
+  # Angular Frontend
+  # ---------------------------------------------------------------------------
+  angular-frontend:
+    build: ./frontend
+    container_name: angular-frontend
+    restart: unless-stopped
+    depends_on:
+      gateway-service:
+        condition: service_healthy
+    networks:
+      - ollaconnect-net
+    ports:
+      - "4200:443"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "https://localhost:4200/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5

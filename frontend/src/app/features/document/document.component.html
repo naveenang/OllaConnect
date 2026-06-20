@@ -1,0 +1,332 @@
+<div class="pa-page">
+
+  <!-- ── Page Header ──────────────────────────────────────────────────────── -->
+  <div class="page-header pa-page-header">
+    <div>
+      <p class="page-title">AI Document Assistant</p>
+      <p class="page-subtitle">Upload a policy document and ask questions — AI answers with cited references</p>
+    </div>
+    <div class="pa-header-actions">
+      <mat-form-field appearance="outline" class="pa-model-select">
+        <mat-label>Model</mat-label>
+        <mat-select [ngModel]="selectedModel()" (ngModelChange)="selectedModel.set($event)">
+          @for (m of models; track m.value) {
+            <mat-option [value]="m.value">{{ m.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </div>
+
+  <!-- ── Two-panel split ──────────────────────────────────────────────────── -->
+  <div class="pa-split">
+
+    <!-- ════════════════════════════════════════════════════════════════
+         LEFT PANEL — Document Viewer
+    ════════════════════════════════════════════════════════════════ -->
+    <div
+      class="pa-panel pa-panel--doc"
+      [class.drag-over]="isDragOver()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      <!-- Drop overlay -->
+      @if (isDragOver()) {
+        <div class="pa-drop-overlay">
+          <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/>
+            <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+          </svg>
+          <span>Drop document here</span>
+        </div>
+      }
+
+      <!-- Document panel header -->
+      <div class="card-header pa-panel-header">
+        <div class="pa-doc-header-left">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
+            fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+          <span class="card-title">
+            @if (activeDocument()) { {{ activeDocument()!.title }} }
+            @else { Document Viewer }
+          </span>
+          @if (activeDocument()) {
+            <span class="badge badge-info">{{ activeDocument()!.category }}</span>
+            <span class="badge badge-neutral">v{{ activeDocument()!.version }}</span>
+          }
+        </div>
+        <label class="btn btn-ghost btn-sm pa-upload-btn">
+          <input #docFileInput type="file" hidden (change)="onDocFileSelect($event)"
+            accept=".pdf,.docx,.doc,.txt,.md,.html" />
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          {{ activeDocument() ? 'Switch Document' : 'Upload Document' }}
+        </label>
+      </div>
+
+      <!-- Document meta bar -->
+      @if (activeDocument()) {
+        <div class="pa-doc-meta">
+          <span class="pa-meta-item">
+            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Updated {{ activeDocument()!.lastUpdated }}
+          </span>
+          <span class="pa-meta-item">
+            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            {{ activeDocument()!.sections.length }} sections
+          </span>
+        </div>
+      }
+
+      <!-- Document body / skeleton / empty state -->
+      <div class="pa-doc-body" #docViewer>
+
+        @if (isDocLoading()) {
+          <!-- Processing skeleton -->
+          <div class="pa-skeleton">
+            <div class="pa-skel-title"></div>
+            <div class="pa-skel-line pa-skel-line--80"></div>
+            <div class="pa-skel-line pa-skel-line--100"></div>
+            <div class="pa-skel-line pa-skel-line--60"></div>
+            <div class="pa-skel-gap"></div>
+            <div class="pa-skel-sub"></div>
+            <div class="pa-skel-line pa-skel-line--100"></div>
+            <div class="pa-skel-line pa-skel-line--90"></div>
+            <div class="pa-skel-line pa-skel-line--75"></div>
+            <div class="pa-skel-line pa-skel-line--100"></div>
+            <div class="pa-skel-gap"></div>
+            <div class="pa-skel-sub"></div>
+            <div class="pa-skel-line pa-skel-line--80"></div>
+            <div class="pa-skel-line pa-skel-line--100"></div>
+            <div class="pa-skel-line pa-skel-line--50"></div>
+          </div>
+        }
+
+        @else if (!activeDocument()) {
+          <!-- Empty state -->
+          <div class="pa-doc-empty">
+            <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24"
+              fill="none" stroke="var(--border)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="8" y1="13" x2="16" y2="13"/>
+              <line x1="8" y1="17" x2="16" y2="17"/>
+            </svg>
+            <p class="empty-title">No document loaded</p>
+            <p class="empty-sub">Upload a PDF, Word, or text document to begin</p>
+            <label class="btn btn-primary btn-sm" style="margin-top:12px; cursor:pointer;">
+              <input type="file" hidden (change)="onDocFileSelect($event)"
+                accept=".pdf,.docx,.doc,.txt,.md,.html" />
+              Upload Document
+            </label>
+          </div>
+        }
+
+        @else {
+          <!-- Rendered document sections -->
+          @for (section of activeDocument()!.sections; track section.id) {
+            <div
+              class="pa-section"
+              [id]="section.id"
+              [class.policy-highlight-active]="activeSectionId() === section.id"
+            >
+              <div class="pa-section-heading">
+                <span class="pa-section-ref">{{ section.ref }}</span>
+                <h3 class="pa-section-title">{{ section.heading }}</h3>
+              </div>
+              <div class="pa-section-content">{{ section.content }}</div>
+            </div>
+          }
+        }
+
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════
+         RIGHT PANEL — AI Conversation
+    ════════════════════════════════════════════════════════════════ -->
+    <div class="pa-panel pa-panel--chat">
+
+      <!-- Chat panel header -->
+      <div class="card-header pa-panel-header">
+        <div class="pa-doc-header-left">
+          <mat-icon style="font-size:15px;width:15px;height:15px;color:var(--accent)">smart_toy</mat-icon>
+          <span class="card-title">AI Assistant</span>
+          @if (isStreaming()) {
+            <span class="pa-typing-indicator">
+              <span></span><span></span><span></span>
+            </span>
+          }
+        </div>
+        <span class="badge badge-info">{{ selectedModel() }}</span>
+      </div>
+
+      <!-- Messages timeline -->
+      <div class="pa-chat-messages">
+
+        @if (messages().length === 0) {
+          <div class="pa-chat-empty">
+            <mat-icon class="empty-icon" style="font-size:40px;width:40px;height:40px;">forum</mat-icon>
+            <p class="empty-title">Upload a document to start</p>
+            <p class="empty-sub">The AI will answer questions using only the loaded document</p>
+          </div>
+        }
+
+        @for (msg of messages(); track $index) {
+          <div class="pa-msg" [class.pa-msg--user]="msg.role === 'user'">
+
+            <div class="pa-msg-avatar" [class.pa-msg-avatar--user]="msg.role === 'user'">
+              <mat-icon>{{ msg.role === 'user' ? 'person' : 'smart_toy' }}</mat-icon>
+            </div>
+
+            <div class="pa-msg-col">
+              <div class="pa-msg-label-row">
+                <span class="pa-msg-label">{{ msg.role === 'user' ? 'You' : 'Assistant' }}</span>
+                @if (!msg.streaming) {
+                  <button
+                    class="msg-copy-btn"
+                    [class.msg-copy-btn--copied]="copiedIndex() === $index"
+                    (click)="copyMessage(msg.content, $index)"
+                    title="Copy"
+                  >
+                    @if (copiedIndex() === $index) {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    } @else {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    }
+                  </button>
+                }
+              </div>
+
+              <!-- Message bubble -->
+              <div class="pa-msg-bubble" [class.pa-msg-bubble--user]="msg.role === 'user'">
+                <div
+                  class="chat-markdown"
+                  [class.chat-markdown--user]="msg.role === 'user'"
+                  [innerHTML]="msg.html ?? ''"
+                ></div>
+                @if (msg.streaming) {
+                  <span class="cursor-blink">▋</span>
+                }
+              </div>
+
+              <!-- Citation badges — only on assistant messages after streaming -->
+              @if (msg.role === 'assistant' && !msg.streaming && msg.citations && msg.citations.length > 0) {
+                <div class="pa-citations">
+                  <span class="pa-citations-label">Sources</span>
+                  @for (c of msg.citations; track c.sectionId) {
+                    <button
+                      class="pa-citation-badge"
+                      (click)="scrollToSection(c.sectionId)"
+                      [title]="'Jump to ' + c.ref"
+                    >
+                      {{ c.ref }}
+                    </button>
+                  }
+                </div>
+              }
+
+            </div>
+          </div>
+        }
+
+        <div #chatEnd></div>
+      </div>
+
+      <!-- ── Unified input card ─────────────────────────────────────── -->
+      <div class="pa-input-area">
+        <div class="input-card" [class.input-card--focused]="isFocused" [class.input-card--streaming]="isStreaming()">
+
+          <!-- Attachment strip -->
+          @if (attachedFiles().length > 0 || isUploading()) {
+            <div class="ic-attachment-strip">
+              @if (isUploading()) {
+                <div class="ic-chip ic-chip--loading">
+                  <svg class="spin" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg>
+                  <span>Uploading…</span>
+                </div>
+              }
+              @for (f of attachedFiles(); track f.fileId) {
+                @if (f.isImage && f.previewUrl) {
+                  <div class="ic-img-card">
+                    <img [src]="f.previewUrl" [alt]="f.fileName" class="ic-img-thumb" />
+                    <div class="ic-img-meta">
+                      <span class="ic-img-name">{{ f.fileName }}</span>
+                      <span class="ic-img-size">{{ formatBytes(f.size) }}</span>
+                    </div>
+                    <button class="ic-img-remove" (click)="removeAttachment(f.fileId)" title="Remove">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                  </div>
+                } @else {
+                  <div class="ic-chip" [attr.data-type]="getFileIcon(f.fileName)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <span class="ic-chip-name">{{ f.fileName }}</span>
+                    <span class="ic-chip-size">{{ formatBytes(f.size) }}</span>
+                    <button class="ic-chip-remove" (click)="removeAttachment(f.fileId)" title="Remove">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                  </div>
+                }
+              }
+            </div>
+          }
+
+          <!-- Textarea -->
+          <textarea
+            class="ic-textarea"
+            cdkTextareaAutosize
+            cdkAutosizeMinRows="1"
+            cdkAutosizeMaxRows="5"
+            [ngModel]="input()"
+            (ngModelChange)="input.set($event)"
+            (keydown)="onEnter($event)"
+            (focus)="isFocused = true"
+            (blur)="isFocused = false"
+            [placeholder]="activeDocument() ? 'Ask about this policy…' : 'Upload a document first…'"
+            [disabled]="isStreaming() || !activeDocument()"
+          ></textarea>
+
+          <!-- Bottom toolbar -->
+          <div class="ic-toolbar">
+            <div class="ic-toolbar-left">
+              <label class="ic-action-btn" [class.ic-action-btn--disabled]="isStreaming() || isUploading()" title="Attach file">
+                <input #fileInput type="file" hidden multiple (change)="onFileSelect($event)" [disabled]="isStreaming() || isUploading()" />
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              </label>
+              <button class="ic-action-btn" [class.ic-action-btn--recording]="isRecording()" (click)="toggleRecording()" [disabled]="isStreaming()" [title]="isRecording() ? 'Stop' : 'Voice input'">
+                @if (isRecording()) {
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+                } @else {
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                }
+              </button>
+            </div>
+            <div class="ic-toolbar-right">
+              @if (isStreaming()) {
+                <button class="ic-send-btn ic-send-btn--stop" (click)="stopStream()" title="Stop">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+                </button>
+              } @else {
+                <button class="ic-send-btn" [class.ic-send-btn--active]="input().trim() || attachedFiles().length > 0" (click)="send()" [disabled]="(!input().trim() && attachedFiles().length === 0) || !activeDocument()" title="Send">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+        <p class="input-hint">Citations like [Sec. 2.1] are clickable — they jump to that section in the document</p>
+      </div>
+
+    </div>
+  </div>
+
+</div>

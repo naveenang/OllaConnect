@@ -1,0 +1,54 @@
+spring:
+  application:
+    name: gateway-service
+
+  cloud:
+    gateway:
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins:
+              - https://localhost:4200  # Angular frontend
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+      httpclient:
+        connect-timeout: 60000        # 60s connect timeout
+        response-timeout: 3600s         # 60s response timeout
+
+  boot:
+    admin:
+      client:
+        enabled: true
+        auto-registration: true
+        url: http://admin-service:9080
+        instance:
+          name: Gateway Service
+          service-url: http://gateway-service:9082
+
+  main:
+    web-application-type: reactive
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+
+server:
+  port: ${GATEWAY_SERVICE_PORT}
+
+jwt:
+  secret: ${JWT_SECRET}

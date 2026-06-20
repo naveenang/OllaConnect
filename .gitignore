@@ -1,0 +1,43 @@
+# Git
+.git/
+
+# Backend
+backend/**/target/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Logs
+logs/
+*.log
+
+# Environment
+.env
+.env.*
+
+# Certificates
+*.crt
+*.key
+*.pem
+*.jks
+*.p12
+
+# Docker volumes
+postgres-data/
+mongo-data/
+ollama-data/
+
+# Uploads
+downloads/
+uploads/
+
+# OS
+.DS_Store
+Thumbs.db

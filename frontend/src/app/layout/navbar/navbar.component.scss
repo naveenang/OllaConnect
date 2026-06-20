@@ -1,0 +1,337 @@
+/* Variables */
+$font-sans: var(--font-sans, "IBM Plex Sans", sans-serif);
+$font-mono: var(--font-mono, "IBM Plex Mono", monospace);
+$primary: #612383;
+$sidebar-expanded: 250px;
+$sidebar-collapsed: 68px;
+
+.main-wrapper {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background-color: #f8fafc;
+  font-family: $font-sans;
+}
+
+/* Sidebar Styling */
+.side-nav {
+  width: $sidebar-expanded;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: 100;
+  border-right: 1.5px solid #545557;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+
+  /* Collapsed State Logic */
+  &.collapsed {
+    width: $sidebar-collapsed;
+
+    .brand-text,
+    .menu-label,
+    .brand-subtitle {
+      opacity: 0;
+      pointer-events: none;
+      width: 0;
+      display: none;
+    }
+
+    .brand-section {
+      padding: 16px;
+      justify-content: center;
+      gap: 0;
+    }
+
+    .menu-item {
+      justify-content: center;
+      padding: 12px 20px;
+      margin: 4px 8px;
+    }
+  }
+}
+
+.brand-section {
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 80px;
+  border-bottom: 1px solid #f1f5f9;
+  transition: all 0.3s ease;
+
+  .toggle-btn {
+    cursor: pointer;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    &:hover {
+      color: $primary;
+    }
+  }
+
+  .logo-wrapper {
+    background: linear-gradient(135deg, $primary, #9c3fbf);
+    padding: 6px;
+    border-radius: 8px;
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    transition: opacity 0.2s ease;
+    overflow: hidden;
+  }
+
+  .brand-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1e293b;
+    white-space: nowrap;
+  }
+
+  .brand-subtitle {
+    font-size: 10px;
+    color: #64748b;
+    font-family: $font-mono;
+    white-space: nowrap;
+  }
+}
+
+.nav-menu-list {
+  flex: 1;
+  // padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  .menu-items-wrapper {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  /* Shared Menu Item Styles */
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    margin-bottom: 4px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: #64748b;
+    transition: all 0.2s ease;
+
+    .menu-icon {
+      color: $primary;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .menu-label {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: opacity 0.2s ease;
+    }
+
+    &:hover {
+      background-color: #f3e8f9;
+      color: $primary;
+    }
+    &.active {
+      background-color: #f3e8f9;
+      color: $primary;
+      font-weight: 600;
+      border: 1px solid #d4a8e8;
+    }
+  }
+
+  /* Footer Logic */
+  .toggle-footer {
+    // margin-top: auto;
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center; // Centers icon when collapsed
+
+    .divider {
+      width: 90%;
+      height: 1px;
+      background-color: #f1f5f9;
+      margin-bottom: 12px;
+    }
+
+    .toggle-btn {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      cursor: pointer;
+      color: #101111;
+      transition: all 0.2s ease;
+
+      &:hover {
+        background-color: #f1f5f9;
+        color: $primary;
+        transform: scale(1.1);
+      }
+
+      .arrow-icon {
+        font-size: 20px;
+        width: 20px;
+        height: 20px;
+      }
+    }
+  }
+}
+
+/* Parent Sidebar Collapse Adjustments */
+.side-nav.collapsed {
+  .menu-item {
+    justify-content: center;
+    padding: 10px 12px;
+  }
+  .menu-label {
+    display: none; // Remove from DOM when collapsed to prevent layout shifts
+  }
+}
+
+/* Ensure the brand section behaves if needed */
+.side-nav:not(.collapsed) .toggle-footer {
+  align-items: flex-start;
+  padding-left: 12px;
+}
+
+/* Header & Content */
+.content-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.context-bar {
+  height: 56px;
+  background-color: #ffffff;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  border-bottom: 1px solid #e2e8f0;
+  z-index: 1000;
+}
+
+.nav-spacer {
+  flex: 1;
+}
+
+.profile-section.top-profile {
+  position: relative;
+  .profile-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    &:hover {
+      background: #f8fafc;
+    }
+  }
+}
+
+.avatar-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #e8d5f5;
+  color: $primary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.dropdown-menu.top-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 220px;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+  display: none;
+  z-index: 1005;
+  &.active {
+    display: block;
+    animation: slideDown 0.2s ease-out;
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.breadcrumb-container {
+  padding: 12px 24px;
+  background: white;
+  border-bottom: 1px solid #f1f5f9;
+  .breadcrumb-content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #64748b;
+    font-size: 13px;
+    .active-path {
+      color: #1e293b;
+      font-weight: 600;
+    }
+  }
+}
+
+.router-container {
+  flex: 1;
+  overflow-y: auto;
+  // padding: 24px;
+}
+
+.context-link {
+  padding: 17px 0;
+  margin-right: 24px;
+  font-size: 14px;
+  color: #64748b;
+  cursor: pointer;
+  position: relative;
+  &.active {
+    color: $primary;
+    font-weight: 600;
+    &::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background-color: $primary;
+    }
+  }
+}
+
+.oc-logo__mark {
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 12px rgba(92, 177, 246, 0.45));
+}

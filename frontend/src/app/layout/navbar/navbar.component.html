@@ -1,0 +1,159 @@
+<div class="main-wrapper">
+  <aside
+    class="side-nav mat-elevation-z4"
+    [class.collapsed]="isSidebarCollapsed"
+  >
+    <div class="brand-section">
+      <div class="logo-wrapper">
+        <!-- <img src="./assets/logo.svg" alt="Posidex" height="24" width="24" />
+          -->
+       <svg class="oc-logo__mark" width="30" height="30" viewBox="0 0 44 44"
+           fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Outer arc — violet, top-right open -->
+        <path d="M22 4 A18 18 0 1 1 4 22"
+              stroke="url(#arcViolet)" stroke-width="3"
+              stroke-linecap="round" fill="none"/>
+        <!-- Inner arc — amber, bottom-left open -->
+        <path d="M22 40 A18 18 0 1 1 40 22"
+              stroke="url(#arcAmber)" stroke-width="3"
+              stroke-linecap="round" fill="none"/>
+        <!-- Centre node -->
+        <circle cx="22" cy="22" r="3.5" fill="#7C3AED"/>
+        <circle cx="22" cy="22" r="6" stroke="#7C3AED" stroke-width="1"
+                opacity="0.3" fill="none"/>
+        <!-- Connector tick marks at open ends -->
+        <circle cx="22" cy="4"  r="2" fill="#7C3AED"/>
+        <circle cx="4"  cy="22" r="2" fill="#7C3AED" opacity="0.5"/>
+        <circle cx="22" cy="40" r="2" fill="#F59E0B"/>
+        <circle cx="40" cy="22" r="2" fill="#F59E0B" opacity="0.5"/>
+        <defs>
+          <linearGradient id="arcViolet" x1="22" y1="4" x2="4" y2="22"
+                          gradientUnits="userSpaceOnUse">
+            <stop offset="0%"   stop-color="#A78BFA"/>
+            <stop offset="100%" stop-color="#7C3AED" stop-opacity="0.4"/>
+          </linearGradient>
+          <linearGradient id="arcAmber" x1="22" y1="40" x2="40" y2="22"
+                          gradientUnits="userSpaceOnUse">
+            <stop offset="0%"   stop-color="#FCD34D"/>
+            <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.4"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      </div>
+
+      <div class="brand-text">
+        <span class="brand-title">OllaConnect</span>
+        <!-- <span class="brand-subtitle">Powered by Ollama</span> -->
+      </div>
+    </div>
+
+    <nav class="nav-menu-list">
+      <div class="menu-items-wrapper">
+        @for (menu of menus; track $index; let i = $index) {
+          <div
+            class="menu-item"
+            [ngClass]="{ active: activeMenuIndex === i }"
+            (click)="toggleSubmenu(i)"
+            [matTooltip]="isSidebarCollapsed ? menu.label : ''"
+            matTooltipPosition="right"
+          >
+            <mat-icon class="menu-icon">{{ menu.icon }}</mat-icon>
+            <span class="menu-label">{{ menu.label }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="toggle-footer">
+        <!-- <div class="divider"></div> -->
+        <div
+          class="toggle-btn"
+          (click)="isSidebarCollapsed = !isSidebarCollapsed"
+          [matTooltip]="isSidebarCollapsed ? 'Expand' : 'Collapse'"
+          matTooltipPosition="right"
+        >
+          <mat-icon class="arrow-icon">
+            {{
+              isSidebarCollapsed
+                ? "keyboard_double_arrow_right"
+                : "keyboard_double_arrow_left"
+            }}
+          </mat-icon>
+        </div>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="content-area">
+    @if (selectedSubmenus.length > 0) {
+      <header class="context-bar">
+        <div class="submenu-scroll-container">
+          @for (subMenu of selectedSubmenus; track $index) {
+            <a
+              (click)="updateList(subMenu.link)"
+              class="context-link"
+              [class.active]="isActive(subMenu.link)"
+            >
+              {{ subMenu.label }}
+            </a>
+          }
+        </div>
+
+        <span class="nav-spacer"></span>
+
+        <div class="profile-section top-profile">
+          <div class="profile-card" (click)="toggleDropdown()">
+            <div class="avatar-circle">{{ getUserInitial() }}</div>
+            <span class="profile-name">{{ firstName || "User" }}</span>
+            <mat-icon>{{
+              isDropdownOpen ? "expand_less" : "expand_more"
+            }}</mat-icon>
+          </div>
+
+          <div
+            class="dropdown-menu top-dropdown"
+            [class.active]="isDropdownOpen"
+          >
+            <div
+              class="dropdown-info"
+              style="padding: 16px; background: #f8fafc"
+            >
+              <small style="color: #64748b">Signed in as</small>
+              <p style="margin: 4px 0 0; font-weight: 600">{{ firstName }}</p>
+            </div>
+            <div style="height: 1px; background: #e2e8f0"></div>
+            <div
+              class="dropdown-action"
+              (click)="onLogout($event)"
+              style="
+                padding: 12px 16px;
+                color: #ef4444;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+              "
+            >
+              <mat-icon>logout</mat-icon>
+              <span>Logout</span>
+            </div>
+          </div>
+        </div>
+      </header>
+    }
+
+    <!-- <nav class="breadcrumb-container">
+      <div class="breadcrumb-content">
+        <mat-icon style="font-size: 18px; width: 18px; height: 18px;">home</mat-icon>
+        <span>{{ menus[activeMenuIndex || 0].label }}</span>
+        @if (isActiveSubMenuLabel()) {
+          <mat-icon style="font-size: 18px; width: 18px; height: 18px;">chevron_right</mat-icon>
+          <span class="active-path">{{ isActiveSubMenuLabel() }}</span>
+        }
+      </div>
+    </nav> -->
+
+    <div class="router-container">
+      <router-outlet></router-outlet>
+    </div>
+  </main>
+</div>

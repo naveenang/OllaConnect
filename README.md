@@ -1,96 +1,349 @@
 # OllaConnect
 
-OllaConnect is a full-stack generative AI application built with **Angular**, **Spring AI**, and **Ollama**. It delivers secure, local AI capabilities by running large language models (LLMs) and embedding models entirely on your own infrastructure.
+OllaConnect is a full-stack Generative AI platform built with **Angular**, **Spring Boot**, **Spring AI**, and **Ollama**. It provides secure, self-hosted AI capabilities including conversational AI, document understanding, and Retrieval-Augmented Generation (RAG), all running entirely on your own infrastructure.
 
 ---
 
-## 🚀 Features
+# 🚀 Features
 
-### 💬 Chatbot Assistant
-* **Local LLM Integration:** Powered by Ollama models via Spring AI.
-* **Streaming Responses:** Real-time token streaming for a fast, responsive user experience.
-* **Contextual Conversations:** Smart memory retention for natural multi-turn interactions.
+## 💬 AI Chat Assistant
 
-### 📄 Document Assistant (RAG)
-* **Private RAG Pipeline:** Secure question-answering over uploaded files without cloud leaks.
-* **Local Embeddings:** High-performance text vectorization using Ollama embedding models.
-* **Semantic Search:** Fast document scanning to extract relevant context before generation.
-
----
-
-## 🛠️ Tech Stack
-
-* **Frontend:** Angular 18+, RxJS, Angular Material
-* **Backend:** Spring Boot 3.3+, Spring AI
-* **Local AI Runtime:** Ollama
-* **Vector Database:** PostgreSQL (PGVector) / Chroma DB
+* Local LLM inference powered by Ollama
+* Real-time token streaming (SSE)
+* Multi-turn conversational memory
+* Chat history support
+* Configurable models
+* Voice Chat Support
+* Multifile(PDF, Images, etc..) Chat Support
 
 ---
 
-## ⚙️ Prerequisites
+## 📄 Document Assistant (RAG)
 
-Ensure you have the following installed locally:
-* **Java:** JDK 21 or higher
-* **Node.js:** v18.x or higher
-* **Angular CLI:** v18.x or higher
-* **Ollama:** Installed and running locally
+* Upload PDF, DOCX, TXT and other documents
+* Automatic embedding generation
+* Semantic search using PGVector
+* Retrieval-Augmented Generation (RAG)
+* Fully private and local document processing
 
 ---
 
-## 🛠️ Getting Started
+## 📑 Resume Assistant (Hiring Assistant)
 
-### 1. Setup Ollama
-Download your preferred models using the Ollama CLI:
+* AI-powered resume analysis
+* Resume optimization and enhancement
+* ATS-friendly recommendations
+* Skills and summary generation
+
+---
+
+## 🔐 Authentication
+
+* JWT-based authentication
+* User registration and login
+* Secure API Gateway
+* Role-based access support
+
+---
+
+## 📊 Monitoring
+
+* Spring Boot Admin dashboard
+* Health checks and metrics
+* Microservices monitoring
+* Docker containerized deployment
+
+---
+
+## 🌐 Gateway
+
+* API routing and request forwarding
+* JWT authentication and security filters
+* Global CORS configuration
+* Circuit breaker and fault tolerance
+* Centralized entry point for microservices
+
+---
+
+# 🏗 Architecture
+
+```
+Angular Frontend
+        │
+        ▼
+Spring Cloud Gateway
+        │
+ ┌───────────────┬────────────────┬──────────────┐
+ ▼               ▼                ▼              ▼
+Auth Service   Chatbot Service  Document Service Resume Service
+        │               │                │
+        ▼               ▼                ▼
+     MongoDB         Ollama          PostgreSQL + PGVector
+```
+
+---
+
+# 🛠 Tech Stack
+
+### Frontend
+
+* Angular 18+
+* Angular Material
+* RxJS
+* Server Sent Events (SSE)
+
+### Backend
+
+* Java 21
+* Spring Boot 3.4+
+* Spring AI
+* Spring Cloud Gateway
+* Spring Boot Admin
+* WebFlux
+
+### Databases
+
+* PostgreSQL
+* PGVector
+* MongoDB
+
+### AI Runtime
+
+* Ollama
+* llama3.2
+* nomic-embed-text
+
+### Infrastructure
+
+* Docker
+* Docker Compose
+* Nginx
+* SSL/TLS
+
+---
+
+# 📁 Project Structure
+
+```
+OllaConnect
+│
+├── backend
+│     ├── admin-service
+│     ├── auth-service
+│     ├── gateway-service
+│     ├── chatbot-service
+│     ├── document-service
+│     └── resume-service
+│
+├── frontend
+│
+├── docker-compose.yml
+│
+└── README.md
+```
+
+---
+
+# ⚙ Prerequisites
+
+Install:
+
+* Java 21+
+* Maven 3.9+
+* Node.js 20+
+* Angular CLI
+* Docker Desktop
+* Docker Compose
+
+---
+
+# 🚀 Running with Docker Compose
+
+## Clone Repository
+
 ```bash
-# Pull the LLM for the Chatbot
-ollama pull llama3
+git clone https://github.com/naveenang/OllaConnect.git
 
-# Pull the Embedding model for the Document Assistant
+cd OllaConnect
+```
+
+---
+
+## Build and Start Services
+
+```bash
+docker compose up --build -d
+```
+
+---
+
+## Verify Containers
+
+```bash
+docker ps
+```
+
+---
+
+## Access Applications
+
+### Angular UI
+
+```
+https://localhost:4200
+```
+
+### Spring Boot Admin
+
+```
+http://localhost:9080
+```
+
+### API Gateway
+
+```
+http://localhost:9082
+```
+
+### Ollama
+
+```
+http://localhost:11434
+```
+
+---
+
+# Database Services
+
+## PostgreSQL + PGVector
+
+```
+Host: localhost
+Port: 5432
+
+Database: ollaconnectdb
+Username: admin
+Password: admin123
+```
+
+## MongoDB
+
+```
+Host: localhost
+Port: 27017
+
+Username: root
+Password: rootpassword
+
+Database: ollaauthdb
+```
+
+---
+
+# AI Models
+
+Pull models manually:
+
+```bash
+ollama pull llama3.2
+
 ollama pull nomic-embed-text
 ```
 
-### 2. Backend Setup (Spring Boot)
-1. Navigate to the backend directory:
-   ```bash
-   cd backend
-   ```
-2. Configure your local database and Ollama models in `src/main/resources/application.yml`:
-   ```yaml
-   spring:
-     ai:
-       ollama:
-         base-url: http://localhost:11434
-         chat:
-           options:
-             model: llama3
-         embedding:
-           options:
-             model: nomic-embed-text
-   ```
-3. Run the Spring Boot application:
-   ```bash
-   ./mvnw spring-boot:run
-   ```
+Verify:
 
-### 3. Frontend Setup (Angular)
-1. Navigate to the frontend directory:
-   ```bash
-   cd frontend
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the local development server:
-   ```bash
-   ng serve
-   ```
-4. Open your browser and navigate to `http://localhost:4200`.
+```bash
+ollama list
+```
 
 ---
 
-## 🤝 Contributing
-Contributions are welcome! Please fork the repository, create a feature branch, and submit a pull request.
+# Docker Services
 
-## 📄 License
-This project is licensed under the MIT License.
+| Service          | Port  |
+| ---------------- | ----- |
+| Admin Service    | 9080  |
+| Auth Service     | 9081  |
+| Gateway Service  | 9082  |
+| Chatbot Service  | 9083  |
+| Document Service | 9084  |
+| Resume Service   | 9085  |
+| PostgreSQL       | 5432  |
+| MongoDB          | 27017 |
+| Ollama           | 11434 |
+| Angular Frontend | 4200  |
+
+---
+
+# Monitoring
+
+Spring Boot Admin Dashboard:
+
+```
+http://localhost:9080
+```
+
+Monitor:
+
+* Health
+* Metrics
+* Beans
+* Environment
+* Logs
+* HTTP traces
+
+---
+
+# Development
+
+## Backend
+
+```bash
+cd backend/<service>
+
+mvn spring-boot:run
+```
+
+## Frontend
+
+```bash
+cd frontend
+
+npm install
+
+ng serve
+```
+
+Navigate to:
+
+```
+http://localhost:4200
+```
+
+---
+
+# Future Enhancements
+
+* Agentic AI workflows
+* MCP Server integration
+* LangGraph support
+* Multi-model routing
+* Voice Assistant
+* Image generation
+* Kubernetes deployment
+* AWS deployment
+* Redis caching
+* WebSocket support
+
+---
+
+# License
+
+MIT License
+
+---
+
+# Author
+
+**Naveen Angadi**
+

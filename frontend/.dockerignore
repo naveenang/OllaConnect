@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.angular/
+.git/
+.gitignore
+.idea/
+.vscode/
+*.iml
+*.log
+coverage/
+README.md
+.env
+.env.*
+.DS_Store

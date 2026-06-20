@@ -1,0 +1,26 @@
+.glitchh {
+    position: relative;
+    z-index: 1;
+    animation: shift 1s ease-in-out infinite alternate;
+}
+
+.emoji{
+    margin-top: 180px;
+    height: 100px;
+    width: 100px;
+}
+
+@keyframes shift {
+    0% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.3);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}

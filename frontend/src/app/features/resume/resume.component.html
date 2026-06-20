@@ -1,0 +1,640 @@
+<div class="rp-page">
+  <mat-sidenav-container class="rp-container" autosize>
+
+    <!-- ── Sidebar ──────────────────────────────────────────────────────── -->
+    <mat-sidenav mode="side" opened position="start" class="rp-sidenav" disableClose>
+
+      <div class="sidenav-header">
+        <mat-icon class="sidenav-icon">person_search</mat-icon>
+        <span class="sidenav-title">Resume Parser</span>
+      </div>
+
+      <div class="sidenav-body">
+
+        <div class="sidenav-section">
+          <span class="section-label">Stats</span>
+          <div class="stat-row">
+            <span class="stat-label">Total Resumes</span>
+            <span class="stat-value">{{ allResumes().length }}</span>
+          </div>
+        </div>
+
+        <mat-divider></mat-divider>
+
+        <div class="sidenav-section">
+          <span class="section-label">Navigation</span>
+
+          <button class="nav-btn" [class.nav-btn--active]="activeTab() === 'upload'" (click)="setTab('upload')">
+            <mat-icon>upload_file</mat-icon> Upload &amp; Analyze
+          </button>
+
+          <button class="nav-btn" [class.nav-btn--active]="activeTab() === 'resumes'" (click)="setTab('resumes')">
+            <mat-icon>table_rows</mat-icon> All Resumes
+            @if (allResumes().length > 0) {
+              <span class="badge badge-info nav-badge">{{ allResumes().length }}</span>
+            }
+          </button>
+
+          <button class="nav-btn" [class.nav-btn--active]="activeTab() === 'detail'"
+            [disabled]="!selectedResume()" (click)="setTab('detail')">
+            <mat-icon>manage_accounts</mat-icon> Candidate Detail
+          </button>
+
+          <button class="nav-btn" [class.nav-btn--active]="activeTab() === 'search'" (click)="setTab('search')">
+            <mat-icon>manage_search</mat-icon> Search Candidates
+          </button>
+        </div>
+
+      </div>
+
+      <div class="sidenav-footer">
+        <mat-divider></mat-divider>
+        <div class="footer-info">
+          <mat-icon style="font-size:14px;width:14px;height:14px;color:var(--green)">circle</mat-icon>
+          <span>Resume Parser API</span>
+        </div>
+      </div>
+
+    </mat-sidenav>
+
+    <!-- ── Main ─────────────────────────────────────────────────────────── -->
+    <mat-sidenav-content>
+      <div class="rp-main">
+
+        <!-- Toolbar -->
+        <div class="rp-toolbar">
+          <mat-icon style="color:var(--accent);font-size:18px;width:18px;height:18px">
+            @if (activeTab()==='upload') { upload_file }
+            @else if (activeTab()==='resumes') { table_rows }
+            @else if (activeTab()==='detail') { manage_accounts }
+            @else { manage_search }
+          </mat-icon>
+          <span class="toolbar-title">
+            @if (activeTab()==='upload')  { Upload &amp; Analyze }
+            @else if (activeTab()==='resumes') { All Resumes }
+            @else if (activeTab()==='detail') { Candidate Detail }
+            @else { Search Candidates }
+          </span>
+          <span class="toolbar-spacer"></span>
+          @if (activeTab()==='resumes') {
+            <button class="btn btn-ghost btn-sm" (click)="loadAllResumes()">
+              <mat-icon style="font-size:14px;width:14px;height:14px">refresh</mat-icon> Refresh
+            </button>
+          }
+        </div>
+
+        <!-- ═══════════════ TAB: UPLOAD & ANALYZE ═══════════════════════ -->
+        @if (activeTab() === 'upload') {
+          <div class="tab-content">
+
+            <!-- Drop zone — POST /analyze + POST /parse -->
+            <div class="drop-zone" [class.drop-zone--active]="isDragOver()"
+              (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+
+              @if (isAnalyzing() || isParsing()) {
+                <mat-progress-spinner diameter="40" mode="indeterminate" color="primary"></mat-progress-spinner>
+                <p class="dz-text">
+                  @if (isAnalyzing()) { Analyzing resume… }
+                  @else { Parsing &amp; saving to database… }
+                </p>
+                <p class="dz-hint">This may take a moment depending on model speed</p>
+              } @else {
+                <div class="dz-icon-wrap">
+                  <mat-icon class="dz-icon">cloud_upload</mat-icon>
+                </div>
+                <p class="dz-text">Drop a resume here or</p>
+                <label class="btn btn-primary dz-btn">
+                  <input #fileInput type="file" hidden accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"
+                    (change)="onFileSelect($event)" />
+                  Browse File
+                </label>
+                <p class="dz-hint">PDF, DOC, DOCX, TXT, PNG, JPG — max 10 MB</p>
+              }
+            </div>
+
+            <!-- Steps legend -->
+            <div class="steps-row">
+              <div class="step-item" [class.step-item--active]="isAnalyzing()">
+                <div class="step-num">1</div>
+                <div class="step-info">
+                  <span class="step-title">Quick Analyze</span>
+                  <span class="step-sub">Vision summary via <code>POST /analyze</code></span>
+                </div>
+              </div>
+              <div class="step-arrow">→</div>
+              <div class="step-item" [class.step-item--active]="isParsing()">
+                <div class="step-num">2</div>
+                <div class="step-info">
+                  <span class="step-title">Full Parse &amp; Save</span>
+                  <span class="step-sub">Structured extraction via <code>POST /parse</code></span>
+                </div>
+              </div>
+              <div class="step-arrow">→</div>
+              <div class="step-item" [class.step-item--active]="!!analyzeResult() && !isParsing()">
+                <div class="step-num">3</div>
+                <div class="step-info">
+                  <span class="step-title">Persisted to DB</span>
+                  <span class="step-sub">View in All Resumes tab</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Analyze result card -->
+            @if (analyzeResult()) {
+              <div class="result-card">
+                <div class="result-card-header">
+                  <mat-icon style="color:var(--accent)">description</mat-icon>
+                  <span class="result-card-title">{{ analyzeResult()!.fileName }}</span>
+                  <span class="badge badge-success" style="margin-left:auto">Analyzed</span>
+                </div>
+                <div class="result-card-body">
+                  <div class="detail-section-title">AI Summary</div>
+                  <p class="detail-text">{{ analyzeResult()!.summary }}</p>
+                </div>
+                @if (!isParsing()) {
+                  <div class="result-card-footer">
+                    <button class="btn btn-primary btn-sm" (click)="setTab('resumes')">
+                      <mat-icon style="font-size:14px;width:14px;height:14px">table_rows</mat-icon>
+                      View All Resumes
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+
+          </div>
+        }
+
+        <!-- ═══════════════ TAB: ALL RESUMES ══════════════════════════ -->
+        @if (activeTab() === 'resumes') {
+          <div class="tab-content">
+
+            @if (isLoadingAll()) {
+              <div class="loading-row">
+                <mat-progress-spinner diameter="32" mode="indeterminate" color="primary"></mat-progress-spinner>
+                <span>Loading resumes…</span>
+              </div>
+            } @else if (allResumes().length === 0) {
+              <div class="empty-state">
+                <mat-icon class="empty-icon">inbox</mat-icon>
+                <p class="empty-title">No resumes yet</p>
+                <p class="empty-sub">Upload a resume from the Upload &amp; Analyze tab</p>
+                <button class="btn btn-primary btn-sm" style="margin-top:12px" (click)="setTab('upload')">
+                  Upload Resume
+                </button>
+              </div>
+            } @else {
+              <div class="resumes-table-wrap">
+                <table class="resumes-table">
+                  <thead>
+                    <tr>
+                      <th>Candidate</th>
+                      <th>Contact</th>
+                      <th>Experience</th>
+                      <th>Skills</th>
+                      <th>Uploaded</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of allResumes(); track r.id) {
+                      <tr class="resume-row" (click)="openDetail(r)">
+                        <td>
+                          <div class="cell-candidate">
+                            <div class="cand-avatar-sm">{{ initials(r.name) }}</div>
+                            <div>
+                              <div class="td-primary">{{ r.name || '—' }}</div>
+                              <div class="td-sub">{{ r.fileName }}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div class="td-sub">{{ r.email || '—' }}</div>
+                          <div class="td-sub">{{ r.location || '' }}</div>
+                        </td>
+                        <td>
+                          <span class="badge badge-info">{{ r.totalExperience || '—' }}</span>
+                        </td>
+                        <td>
+                          <div class="chip-list">
+                            @for (sk of skillList(r).slice(0,3); track sk) {
+                              <span class="chip">{{ sk }}</span>
+                            }
+                            @if (skillList(r).length > 3) {
+                              <span class="chip">+{{ skillList(r).length - 3 }}</span>
+                            }
+                          </div>
+                        </td>
+                        <td class="td-sub">
+                          {{ r.createdAt | date:'dd MMM yyyy' }}
+                        </td>
+                        <td>
+                          <div class="row-actions">
+                            <button mat-icon-button title="View detail"
+                              (click)="openDetail(r); $event.stopPropagation()">
+                              <mat-icon style="font-size:16px;width:16px;height:16px">open_in_new</mat-icon>
+                            </button>
+                            <button mat-icon-button title="Delete" color="warn"
+                              (click)="deleteResume(r.id, $event)">
+                              <mat-icon style="font-size:16px;width:16px;height:16px">delete_outline</mat-icon>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+          </div>
+        }
+
+        <!-- ═══════════════ TAB: CANDIDATE DETAIL ═══════════════════ -->
+        @if (activeTab() === 'detail') {
+          @if (!selectedResume()) {
+            <div class="tab-content">
+              <div class="empty-state">
+                <mat-icon class="empty-icon">person_outline</mat-icon>
+                <p class="empty-title">No candidate selected</p>
+                <p class="empty-sub">Click a candidate from All Resumes</p>
+              </div>
+            </div>
+          } @else {
+            <div class="detail-page">
+
+              <!-- Detail header -->
+              <div class="detail-hero">
+                <div class="detail-avatar-lg">{{ initials(selectedResume()!.name) }}</div>
+                <div class="detail-hero-info">
+                  <div class="detail-hero-name">{{ selectedResume()!.name || '—' }}</div>
+                  <div class="detail-hero-sub">
+                    @if (selectedResume()!.email)    { <span>{{ selectedResume()!.email }}</span> }
+                    @if (selectedResume()!.phone)    { <span>· {{ selectedResume()!.phone }}</span> }
+                    @if (selectedResume()!.location) { <span>· {{ selectedResume()!.location }}</span> }
+                  </div>
+                  <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap">
+                    @if (selectedResume()!.totalExperience) {
+                      <span class="badge badge-info">{{ selectedResume()!.totalExperience }}</span>
+                    }
+                    <span class="badge badge-neutral">ID: {{ selectedResume()!.id }}</span>
+                  </div>
+                </div>
+                <div style="margin-left:auto; display:flex; gap:8px; align-items:flex-start">
+                  <button class="btn btn-ghost btn-sm" (click)="setTab('resumes')">
+                    ← Back
+                  </button>
+                  <button class="btn btn-danger btn-sm" (click)="deleteResume(selectedResume()!.id, $event); setTab('resumes')">
+                    Delete
+                  </button>
+                </div>
+              </div>
+
+              <!-- Detail sub-tabs -->
+              <div class="detail-subtabs">
+                <button class="tab-btn" [class.active]="detailTab()==='info'"    (click)="detailTab.set('info')">
+                  Profile Info
+                </button>
+                <button class="tab-btn" [class.active]="detailTab()==='match'"   (click)="detailTab.set('match')">
+                  Job Match
+                </button>
+                <button class="tab-btn" [class.active]="detailTab()==='suggest'" (click)="detailTab.set('suggest')">
+                  Career Suggestions
+                </button>
+              </div>
+
+              <!-- ─ Sub-tab: Profile Info ─────────────────────────── -->
+              @if (detailTab() === 'info') {
+                <div class="detail-body">
+
+                  @if (selectedResume()!.summary) {
+                    <div class="detail-section">
+                      <div class="detail-section-title">Summary</div>
+                      <p class="detail-text">{{ selectedResume()!.summary }}</p>
+                    </div>
+                  }
+
+                  @if (skillList(selectedResume()!).length > 0) {
+                    <div class="detail-section">
+                      <div class="detail-section-title">Skills</div>
+                      <div class="chip-list">
+                        @for (sk of skillList(selectedResume()!); track sk) {
+                          <span class="chip">{{ sk }}</span>
+                        }
+                      </div>
+                    </div>
+                  }
+
+                  @if (parseExperience(selectedResume()!.experienceJson).length > 0) {
+                    <div class="detail-section">
+                      <div class="detail-section-title">Experience</div>
+                      @for (ex of parseExperience(selectedResume()!.experienceJson); track ex.title) {
+                        <div class="exp-item">
+                          <div class="exp-title">{{ ex.title }}</div>
+                          <div class="exp-company">
+                            {{ ex.company }}
+                            @if (ex.duration) { · <span class="exp-duration">{{ ex.duration }}</span> }
+                          </div>
+                          @if (ex.description) { <p class="exp-desc">{{ ex.description }}</p> }
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  @if (parseEducation(selectedResume()!.educationJson).length > 0) {
+                    <div class="detail-section">
+                      <div class="detail-section-title">Education</div>
+                      @for (edu of parseEducation(selectedResume()!.educationJson); track edu.degree) {
+                        <div class="exp-item">
+                          <div class="exp-title">{{ edu.degree }}</div>
+                          <div class="exp-company">
+                            {{ edu.institution }}
+                            @if (edu.year) { · {{ edu.year }} }
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+
+                </div>
+              }
+
+              <!-- ─ Sub-tab: Job Match  POST /{id}/match-job ─────── -->
+              @if (detailTab() === 'match') {
+                <div class="detail-body">
+
+                  <div class="detail-section">
+                    <div class="detail-section-title">Job Description</div>
+                    <textarea class="form-textarea" rows="5"
+                      placeholder="Paste the job description to match against this candidate…"
+                      [ngModel]="jobDescription()" (ngModelChange)="jobDescription.set($event)">
+                    </textarea>
+                    <div style="margin-top:10px; display:flex; justify-content:flex-end">
+                      <button class="btn btn-primary"
+                        [disabled]="!jobDescription().trim() || isMatching()"
+                        (click)="matchJob()">
+                        @if (isMatching()) {
+                          <mat-progress-spinner diameter="14" mode="indeterminate" style="display:inline-flex"></mat-progress-spinner>
+                          Matching…
+                        } @else {
+                          <mat-icon style="font-size:14px;width:14px;height:14px">psychology</mat-icon>
+                          Match Job
+                        }
+                      </button>
+                    </div>
+                  </div>
+
+                  @if (matchResult()) {
+                    <div class="match-result-card">
+
+                      <!-- Score header -->
+                      <div class="match-score-row">
+                        <div class="match-score-circle">
+                          <span class="match-score-num">{{ matchResult()!.matchScore | number:'1.0-0' }}</span>
+                          <span class="match-score-pct">%</span>
+                        </div>
+                        <div>
+                          <div class="match-candidate">{{ matchResult()!.candidateName }}</div>
+                          <span class="badge" [class]="fitBadge(matchResult()!.fitLevel)">
+                            {{ matchResult()!.fitLevel }}
+                          </span>
+                        </div>
+                      </div>
+
+                      <!-- Matched skills -->
+                      @if (matchResult()!.matchedSkills.length > 0) {
+                        <div class="detail-section">
+                          <div class="detail-section-title">
+                            <mat-icon style="font-size:12px;width:12px;height:12px;color:var(--green)">check_circle</mat-icon>
+                            Matched Skills
+                          </div>
+                          <div class="chip-list">
+                            @for (sk of matchResult()!.matchedSkills; track sk) {
+                              <span class="chip chip--match">{{ sk }}</span>
+                            }
+                          </div>
+                        </div>
+                      }
+
+                      <!-- Missing skills -->
+                      @if (matchResult()!.missingSkills.length > 0) {
+                        <div class="detail-section">
+                          <div class="detail-section-title">
+                            <mat-icon style="font-size:12px;width:12px;height:12px;color:var(--red)">cancel</mat-icon>
+                            Missing Skills
+                          </div>
+                          <div class="chip-list">
+                            @for (sk of matchResult()!.missingSkills; track sk) {
+                              <span class="chip chip--missing">{{ sk }}</span>
+                            }
+                          </div>
+                        </div>
+                      }
+
+                      <!-- Recommendation -->
+                      @if (matchResult()!.recommendation) {
+                        <div class="detail-section">
+                          <div class="detail-section-title">Recommendation</div>
+                          <p class="detail-text">{{ matchResult()!.recommendation }}</p>
+                        </div>
+                      }
+
+                    </div>
+                  }
+                </div>
+              }
+
+              <!-- ─ Sub-tab: Career Suggestions GET /{id}/suggest-skills ── -->
+              @if (detailTab() === 'suggest') {
+                <div class="detail-body">
+
+                  <div style="display:flex; justify-content:flex-end; margin-bottom:14px">
+                    <button class="btn btn-primary"
+                      [disabled]="isSuggesting()"
+                      (click)="suggestSkills()">
+                      @if (isSuggesting()) {
+                        <mat-progress-spinner diameter="14" mode="indeterminate" style="display:inline-flex"></mat-progress-spinner>
+                        Generating…
+                      } @else {
+                        <mat-icon style="font-size:14px;width:14px;height:14px">lightbulb</mat-icon>
+                        Get Suggestions
+                      }
+                    </button>
+                  </div>
+
+                  @if (suggestions()) {
+                    <div class="suggest-card">
+
+                      @if (suggestions()!.careerPath) {
+                        <div class="detail-section">
+                          <div class="detail-section-title">Career Path</div>
+                          <p class="detail-text">{{ suggestions()!.careerPath }}</p>
+                        </div>
+                      }
+
+                      @if (suggestions()!.suggestedRoles.length > 0) {
+                        <div class="detail-section">
+                          <div class="detail-section-title">Suggested Roles</div>
+                          <div class="chip-list">
+                            @for (role of suggestions()!.suggestedRoles; track role) {
+                              <span class="chip chip--role">{{ role }}</span>
+                            }
+                          </div>
+                        </div>
+                      }
+
+                      @if (suggestions()!.suggestedSkills.length > 0) {
+                        <div class="detail-section">
+                          <div class="detail-section-title">Skills to Learn</div>
+                          <div class="chip-list">
+                            @for (sk of suggestions()!.suggestedSkills; track sk) {
+                              <span class="chip chip--suggest">{{ sk }}</span>
+                            }
+                          </div>
+                        </div>
+                      }
+
+                      @if (suggestions()!.certifications.length > 0) {
+                        <div class="detail-section">
+                          <div class="detail-section-title">Certifications</div>
+                          <div class="chip-list">
+                            @for (cert of suggestions()!.certifications; track cert) {
+                              <span class="chip chip--cert">{{ cert }}</span>
+                            }
+                          </div>
+                        </div>
+                      }
+
+                    </div>
+                  } @else if (!isSuggesting()) {
+                    <div class="empty-state" style="padding:40px">
+                      <mat-icon class="empty-icon">lightbulb_outline</mat-icon>
+                      <p class="empty-title">No suggestions yet</p>
+                      <p class="empty-sub">Click Get Suggestions to generate AI career advice</p>
+                    </div>
+                  }
+
+                </div>
+              }
+
+            </div>
+          }
+        }
+
+        <!-- ═══════════════ TAB: SEARCH ══════════════════════════════ -->
+        @if (activeTab() === 'search') {
+          <div class="tab-content">
+
+            <!-- Search mode toggle -->
+            <div class="search-mode-row">
+              <button class="tab-btn" [class.active]="searchMode()==='skills'"
+                (click)="searchMode.set('skills')">
+                Search by Skills
+              </button>
+              <button class="tab-btn" [class.active]="searchMode()==='experience'"
+                (click)="searchMode.set('experience')">
+                Search by Experience
+              </button>
+            </div>
+
+            <!-- Skills search — GET /search/skills -->
+            @if (searchMode() === 'skills') {
+              <div class="search-form">
+                <div class="form-group">
+                  <label class="form-label">Skills (comma-separated)</label>
+                  <input class="form-input" type="text"
+                    placeholder="e.g. Java, Spring Boot, PostgreSQL"
+                    [ngModel]="searchSkills()" (ngModelChange)="searchSkills.set($event)" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Minimum Skill Matches</label>
+                  <input class="form-input" type="number" min="1"
+                    [ngModel]="minMatches()" (ngModelChange)="minMatches.set(+$event)" />
+                </div>
+                <div style="display:flex; justify-content:flex-end">
+                  <button class="btn btn-primary" [disabled]="isSearching()" (click)="runSearch()">
+                    @if (isSearching()) {
+                      <mat-progress-spinner diameter="14" mode="indeterminate" style="display:inline-flex"></mat-progress-spinner>
+                      Searching…
+                    } @else {
+                      <mat-icon style="font-size:14px;width:14px;height:14px">search</mat-icon>
+                      Search
+                    }
+                  </button>
+                </div>
+              </div>
+            }
+
+            <!-- Experience search — GET /search/experience -->
+            @if (searchMode() === 'experience') {
+              <div class="search-form">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label class="form-label">Minimum Experience</label>
+                    <input class="form-input" type="text"
+                      placeholder="e.g. 3 years"
+                      [ngModel]="minExperience()" (ngModelChange)="minExperience.set($event)" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Role Keyword (optional)</label>
+                    <input class="form-input" type="text"
+                      placeholder="e.g. Backend Developer"
+                      [ngModel]="searchRole()" (ngModelChange)="searchRole.set($event)" />
+                  </div>
+                </div>
+                <div style="display:flex; justify-content:flex-end; margin-top:10px">
+                  <button class="btn btn-primary" [disabled]="isSearching()" (click)="runSearch()">
+                    @if (isSearching()) {
+                      <mat-progress-spinner diameter="14" mode="indeterminate" style="display:inline-flex"></mat-progress-spinner>
+                      Searching…
+                    } @else {
+                      <mat-icon style="font-size:14px;width:14px;height:14px">search</mat-icon>
+                      Search
+                    }
+                  </button>
+                </div>
+              </div>
+            }
+
+            <!-- Results -->
+            @if (searchResults().length > 0) {
+              <div class="section-divider" style="margin-top:8px">
+                <span class="section-divider-label">{{ searchResults().length }} result(s)</span>
+                <div class="section-divider-line"></div>
+              </div>
+              <div class="search-results">
+                @for (r of searchResults(); track r.id) {
+                  <div class="search-result-card" (click)="openDetail(r)">
+                    <div class="cand-avatar">{{ initials(r.name) }}</div>
+                    <div class="cand-meta" style="flex:1">
+                      <span class="cand-name">{{ r.name || '—' }}</span>
+                      <span class="cand-sub">{{ r.email }} · {{ r.location }}</span>
+                    </div>
+                    <span class="badge badge-info">{{ r.totalExperience || '—' }}</span>
+                    <div class="chip-list" style="margin-left:10px">
+                      @for (sk of skillList(r).slice(0,3); track sk) {
+                        <span class="chip">{{ sk }}</span>
+                      }
+                    </div>
+                    <mat-icon style="margin-left:8px;color:var(--text-muted);font-size:16px;width:16px;height:16px">
+                      chevron_right
+                    </mat-icon>
+                  </div>
+                }
+              </div>
+            } @else if (!isSearching()) {
+              <div class="empty-state" style="padding:40px">
+                <mat-icon class="empty-icon">manage_search</mat-icon>
+                <p class="empty-title">Run a search</p>
+                <p class="empty-sub">Filter candidates by skills or experience level</p>
+              </div>
+            }
+
+          </div>
+        }
+
+      </div>
+    </mat-sidenav-content>
+
+  </mat-sidenav-container>
+</div>
